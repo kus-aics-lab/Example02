@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multivariable Chain Rule Explorer</title>
+  <style>
+    :root {
+      --bg: #f7f3ea;
+      --panel: rgba(255, 252, 246, 0.92);
+      --ink: #1e1d1a;
+      --muted: #5f5a4f;
+      --line: rgba(40, 38, 30, 0.12);
+      --accent-a: #d1495b;
+      --accent-b: #2c7da0;
+      --accent-c: #7a9e46;
+      --accent-d: #f4a259;
+      --shadow: 0 24px 50px rgba(71, 54, 21, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(209, 73, 91, 0.16), transparent 32%),
+        radial-gradient(circle at top right, rgba(44, 125, 160, 0.18), transparent 30%),
+        linear-gradient(160deg, #f9f4eb 0%, #f2eee5 52%, #eae4d7 100%);
+      min-height: 100vh;
+    }
+
+    .shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px 20px 40px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: 1.25fr 0.95fr;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+
+    .hero-card,
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-card {
+      padding: 26px 28px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-b);
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.7rem);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .lede {
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      max-width: 60ch;
+    }
+
+    .legend-row {
+      margin-top: 20px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      font-size: 0.95rem;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .controls {
+      padding: 22px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .control-block {
+      display: grid;
+      gap: 8px;
+    }
+
+    .control-block label {
+      font-size: 0.92rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    select,
+    input[type="range"] {
+      width: 100%;
+    }
+
+    select {
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 1rem;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent-a);
+    }
+
+    .t-readout {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .t-value {
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 1.4rem;
+    }
+
+    .grid {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 1.1fr 1.1fr 0.95fr;
+    }
+
+    .panel {
+      padding: 18px;
+    }
+
+    .panel h2 {
+      margin: 0 0 4px;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .panel p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 0.95rem;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 18px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(248, 243, 234, 0.9));
+      border: 1px solid rgba(0, 0, 0, 0.07);
+    }
+
+    .equation-box {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 18px;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .equation {
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 1.25rem;
+      line-height: 1.5;
+    }
+
+    .equation strong {
+      color: var(--accent-a);
+    }
+
+    .stats {
+      display: grid;
+      gap: 10px;
+    }
+
+    .stat-card {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 14px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .stat-value {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-panel {
+      display: grid;
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .bar-row {
+      display: grid;
+      gap: 6px;
+    }
+
+    .bar-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      position: relative;
+      overflow: hidden;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(30, 29, 26, 0.08);
+    }
+
+    .bar-fill {
+      position: absolute;
+      inset: 0 auto 0 50%;
+      width: 0;
+      transform-origin: left center;
+      border-radius: 999px;
+    }
+
+    .note {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(122, 158, 70, 0.1);
+      color: #37451f;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .footer {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    @media (max-width: 1100px) {
+      .hero,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-card">
+        <p class="eyebrow">Interactive Lecture Tool</p>
+        <h1>다변수 체인룰을<br>움직임으로 이해하기</h1>
+        <p class="lede">
+          입력 변수의 변화가 중간 변수로 전달되고, 다시 최종 출력으로 모이는 과정을 한 화면에서 추적합니다.
+          학생들은 슬라이더 하나만 움직여도 <code>dx/dt</code>, <code>dy/dt</code>, <code>∂z/∂x</code>, <code>∂z/∂y</code>가
+          함께 작동하면서 <code>dz/dt</code>를 만든다는 감각을 얻을 수 있습니다.
+        </p>
+        <div class="legend-row">
+          <div class="legend-chip"><span class="dot" style="background: var(--accent-a)"></span> x 경로 기여</div>
+          <div class="legend-chip"><span class="dot" style="background: var(--accent-b)"></span> y 경로 기여</div>
+          <div class="legend-chip"><span class="dot" style="background: var(--accent-c)"></span> 최종 변화율</div>
+        </div>
+      </div>
+
+      <aside class="hero-card controls">
+        <div class="control-block">
+          <label for="surfaceSelect">표면 f(x, y) 선택</label>
+          <select id="surfaceSelect"></select>
+        </div>
+        <div class="control-block">
+          <label for="pathSelect">경로 (x(t), y(t)) 선택</label>
+          <select id="pathSelect"></select>
+        </div>
+        <div class="control-block">
+          <div class="t-readout">
+            <span>매개변수 <code>t</code></span>
+            <span class="t-value" id="tValue">0.00</span>
+          </div>
+          <input id="tSlider" type="range" min="-3.14" max="3.14" step="0.01" value="0">
+        </div>
+        <div class="control-block">
+          <label for="playToggle">자동 재생</label>
+          <select id="playToggle">
+            <option value="stop">멈춤</option>
+            <option value="play">재생</option>
+          </select>
+        </div>
+      </aside>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <h2>1. xy 평면에서의 경로</h2>
+        <p>매개변수 <code>t</code>가 바뀌면 점 <code>(x(t), y(t))</code>가 어떻게 움직이는지 확인합니다.</p>
+        <canvas id="pathCanvas" width="540" height="400"></canvas>
+      </article>
+
+      <article class="panel">
+        <h2>2. 표면 위에서의 이동</h2>
+        <p><code>z = f(x, y)</code> 위에서 같은 점이 어떤 높이로 이동하는지 등고선과 3D 투영으로 함께 보여줍니다.</p>
+        <canvas id="surfaceCanvas" width="540" height="400"></canvas>
+      </article>
+
+      <aside class="panel">
+        <h2>3. Chain Rule 분해</h2>
+        <p>두 경로의 기여가 어떻게 합쳐져 <code>dz/dt</code>가 되는지 실시간으로 계산합니다.</p>
+        <div class="equation-box">
+          <div class="equation" id="mappingEquation"></div>
+          <div class="equation" id="chainRuleEquation"></div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="bar-panel">
+          <div class="bar-row">
+            <div class="bar-label" id="barLabelX"></div>
+            <div class="bar-track"><div class="bar-fill" id="barX" style="background: var(--accent-a)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" id="barLabelY"></div>
+            <div class="bar-track"><div class="bar-fill" id="barY" style="background: var(--accent-b)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" id="barLabelTotal"></div>
+            <div class="bar-track"><div class="bar-fill" id="barTotal" style="background: var(--accent-c)"></div></div>
+          </div>
+        </div>
+
+        <div class="note" id="insightBox"></div>
+      </aside>
+    </section>
+
+    <div class="footer">
+      수업 아이디어: 학생들에게 먼저 <code>dz/dt</code>를 추측하게 한 뒤, 경로별 기여 막대가 합쳐지는 장면을 보여주면 효과적입니다.
+    </div>
+  </div>
+
+  <script>
+    const surfaces = [
+      {
+        name: "포물면: z = x^2 + y^2",
+        fLabel: "z = x² + y²",
+        f: (x, y) => x * x + y * y,
+        fx: (x, y) => 2 * x,
+        fy: (x, y) => 2 * y,
+        insight: "반지름 방향으로 멀어질수록 기울기가 커집니다. 같은 경로라도 위치에 따라 편미분 값이 달라진다는 점을 보여주기 좋습니다."
+      },
+      {
+        name: "안장면: z = xy",
+        fLabel: "z = xy",
+        f: (x, y) => x * y,
+        fx: (x, y) => y,
+        fy: (x, y) => x,
+        insight: "x와 y가 서로의 편미분에 들어가므로 한 변수의 위치가 다른 변수 경로의 기여를 바꿉니다. 상호작용을 강조하기 좋습니다."
+      },
+      {
+        name: "합성 파동: z = sin(x + y)",
+        fLabel: "z = sin(x + y)",
+        f: (x, y) => Math.sin(x + y),
+        fx: (x, y) => Math.cos(x + y),
+        fy: (x, y) => Math.cos(x + y),
+        insight: "표면 기울기가 주기적으로 바뀌어서 같은 속도로 움직여도 dz/dt의 부호와 크기가 달라집니다."
+      },
+      {
+        name: "비선형 결합: z = x^2 y",
+        fLabel: "z = x²y",
+        f: (x, y) => x * x * y,
+        fx: (x, y) => 2 * x * y,
+        fy: (x, y) => x * x,
+        insight: "x 방향 기여는 y의 값에 따라 크게 달라지고, y 방향 기여는 x의 제곱에 비례합니다. 어느 경로가 우세한지 비교하기 좋습니다."
+      },
+      {
+        name: "봉우리 표면: z = e^(-(x^2+y^2)/2)",
+        fLabel: "z = e<sup>-(x²+y²)/2</sup>",
+        f: (x, y) => Math.exp(-(x * x + y * y) / 2),
+        fx: (x, y) => -x * Math.exp(-(x * x + y * y) / 2),
+        fy: (x, y) => -y * Math.exp(-(x * x + y * y) / 2),
+        insight: "중심 근처에서는 높이가 크지만 가장자리로 갈수록 평평해집니다. 위치에 따라 전체 변화율이 줄어드는 모습을 보여줍니다."
+      }
+    ];
+
+    const paths = [
+      {
+        name: "원운동: x = cos t, y = sin t",
+        mapLabel: "x = cos t, y = sin t",
+        x: (t) => Math.cos(t),
+        y: (t) => Math.sin(t),
+        dx: (t) => -Math.sin(t),
+        dy: (t) => Math.cos(t),
+        tMin: -Math.PI,
+        tMax: Math.PI,
+        insight: "닫힌 경로라서 같은 표면 위를 한 바퀴 돌며 dz/dt의 부호가 어떻게 바뀌는지 보기 좋습니다."
+      },
+      {
+        name: "포물선 경로: x = t, y = t^2",
+        mapLabel: "x = t, y = t²",
+        x: (t) => t,
+        y: (t) => t * t,
+        dx: (t) => 1,
+        dy: (t) => 2 * t,
+        tMin: -2.4,
+        tMax: 2.4,
+        insight: "x 속도는 일정하지만 y 속도는 t에 따라 달라집니다. 경로의 속도 변화가 체인룰에 어떻게 들어가는지 설명하기 쉽습니다."
+      },
+      {
+        name: "직선 경로: x = 2t - 1, y = -t + 1",
+        mapLabel: "x = 2t - 1, y = -t + 1",
+        x: (t) => 2 * t - 1,
+        y: (t) => -t + 1,
+        dx: (t) => 2,
+        dy: (t) => -1,
+        tMin: -1.8,
+        tMax: 1.8,
+        insight: "두 속도가 상수라서 dz/dt 변화의 원인을 표면의 편미분 변화에 집중해서 볼 수 있습니다."
+      },
+      {
+        name: "비선형 경로: x = t^2, y = 2t + 1",
+        mapLabel: "x = t², y = 2t + 1",
+        x: (t) => t * t,
+        y: (t) => 2 * t + 1,
+        dx: (t) => 2 * t,
+        dy: (t) => 2,
+        tMin: -2.2,
+        tMax: 2.2,
+        insight: "x 쪽 속도는 부호가 바뀌고 y 쪽 속도는 일정합니다. 두 항의 상쇄와 증폭을 비교하기 좋습니다."
+      }
+    ];
+
+    const surfaceSelect = document.getElementById("surfaceSelect");
+    const pathSelect = document.getElementById("pathSelect");
+    const tSlider = document.getElementById("tSlider");
+    const tValue = document.getElementById("tValue");
+    const playToggle = document.getElementById("playToggle");
+    const mappingEquation = document.getElementById("mappingEquation");
+    const chainRuleEquation = document.getElementById("chainRuleEquation");
+    const stats = document.getElementById("stats");
+    const insightBox = document.getElementById("insightBox");
+    const barX = document.getElementById("barX");
+    const barY = document.getElementById("barY");
+    const barTotal = document.getElementById("barTotal");
+    const barLabelX = document.getElementById("barLabelX");
+    const barLabelY = document.getElementById("barLabelY");
+    const barLabelTotal = document.getElementById("barLabelTotal");
+
+    const pathCanvas = document.getElementById("pathCanvas");
+    const pathCtx = pathCanvas.getContext("2d");
+    const surfaceCanvas = document.getElementById("surfaceCanvas");
+    const surfaceCtx = surfaceCanvas.getContext("2d");
+
+    let currentSurface = surfaces[0];
+    let currentPath = paths[0];
+    let animationFrame = null;
+    let lastTimestamp = 0;
+
+    function format(value) {
+      const rounded = Math.abs(value) < 1e-9 ? 0 : value;
+      return rounded.toFixed(3);
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function sampleCurve(surface, path, count = 240) {
+      const pts = [];
+      for (let i = 0; i <= count; i += 1) {
+        const t = lerp(path.tMin, path.tMax, i / count);
+        const x = path.x(t);
+        const y = path.y(t);
+        const z = surface.f(x, y);
+        pts.push({ t, x, y, z });
+      }
+      return pts;
+    }
+
+    function computeBounds(surface, path) {
+      const pts = sampleCurve(surface, path, 260);
+      const xs = pts.map((p) => p.x);
+      const ys = pts.map((p) => p.y);
+      const zs = pts.map((p) => p.z);
+      return {
+        pts,
+        minX: Math.min(...xs),
+        maxX: Math.max(...xs),
+        minY: Math.min(...ys),
+        maxY: Math.max(...ys),
+        minZ: Math.min(...zs),
+        maxZ: Math.max(...zs)
+      };
+    }
+
+    function toCanvas(point, bounds, width, height, padding = 40) {
+      const innerW = width - padding * 2;
+      const innerH = height - padding * 2;
+      const x = padding + ((point.x - bounds.minX) / (bounds.maxX - bounds.minX || 1)) * innerW;
+      const y = height - padding - ((point.y - bounds.minY) / (bounds.maxY - bounds.minY || 1)) * innerH;
+      return { x, y };
+    }
+
+    function project3D(x, y, z, ranges, width, height) {
+      const nx = ((x - ranges.minX) / (ranges.maxX - ranges.minX || 1)) * 2 - 1;
+      const ny = ((y - ranges.minY) / (ranges.maxY - ranges.minY || 1)) * 2 - 1;
+      const nz = ((z - ranges.minZ) / (ranges.maxZ - ranges.minZ || 1)) * 2 - 1;
+      const px = width * 0.5 + (nx - ny) * 98;
+      const py = height * 0.67 - (nx + ny) * 46 - nz * 92;
+      return { x: px, y: py };
+    }
+
+    function drawAxes2D(ctx, bounds, width, height) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(30,29,26,0.18)";
+      ctx.lineWidth = 1;
+      const xAxis = toCanvas({ x: 0, y: bounds.minY }, bounds, width, height);
+      const xAxis2 = toCanvas({ x: 0, y: bounds.maxY }, bounds, width, height);
+      const yAxis = toCanvas({ x: bounds.minX, y: 0 }, bounds, width, height);
+      const yAxis2 = toCanvas({ x: bounds.maxX, y: 0 }, bounds, width, height);
+      ctx.beginPath();
+      ctx.moveTo(yAxis.x, yAxis.y);
+      ctx.lineTo(yAxis2.x, yAxis2.y);
+      ctx.moveTo(xAxis.x, xAxis.y);
+      ctx.lineTo(xAxis2.x, xAxis2.y);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(30,29,26,0.7)";
+      ctx.font = "14px Segoe UI";
+      ctx.fillText("x", width - 22, yAxis2.y - 8);
+      ctx.fillText("y", xAxis2.x + 8, 22);
+      ctx.restore();
+    }
+
+    function drawPath(t, data) {
+      const width = pathCanvas.width;
+      const height = pathCanvas.height;
+      pathCtx.clearRect(0, 0, width, height);
+
+      const gradient = pathCtx.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, "rgba(255,255,255,0.96)");
+      gradient.addColorStop(1, "rgba(244,236,221,0.9)");
+      pathCtx.fillStyle = gradient;
+      pathCtx.fillRect(0, 0, width, height);
+
+      drawAxes2D(pathCtx, data, width, height);
+
+      pathCtx.strokeStyle = "rgba(44,125,160,0.18)";
+      pathCtx.lineWidth = 1;
+      for (let i = 0; i < 6; i += 1) {
+        const ratio = i / 5;
+        const x = lerp(40, width - 40, ratio);
+        const y = lerp(40, height - 40, ratio);
+        pathCtx.beginPath();
+        pathCtx.moveTo(x, 40);
+        pathCtx.lineTo(x, height - 40);
+        pathCtx.moveTo(40, y);
+        pathCtx.lineTo(width - 40, y);
+        pathCtx.stroke();
+      }
+
+      pathCtx.strokeStyle = "rgba(30,29,26,0.28)";
+      pathCtx.lineWidth = 3;
+      pathCtx.beginPath();
+      data.pts.forEach((p, idx) => {
+        const canvasPoint = toCanvas(p, data, width, height);
+        if (idx === 0) {
+          pathCtx.moveTo(canvasPoint.x, canvasPoint.y);
+        } else {
+          pathCtx.lineTo(canvasPoint.x, canvasPoint.y);
+        }
+      });
+      pathCtx.stroke();
+
+      const currentPoint = {
+        x: currentPath.x(t),
+        y: currentPath.y(t)
+      };
+      const pointCanvas = toCanvas(currentPoint, data, width, height);
+      const velocityPoint = {
+        x: currentPoint.x + currentPath.dx(t) * 0.25,
+        y: currentPoint.y + currentPath.dy(t) * 0.25
+      };
+      const velocityCanvas = toCanvas(velocityPoint, data, width, height);
+
+      pathCtx.strokeStyle = "#d1495b";
+      pathCtx.lineWidth = 4;
+      pathCtx.beginPath();
+      pathCtx.moveTo(pointCanvas.x, pointCanvas.y);
+      pathCtx.lineTo(velocityCanvas.x, velocityCanvas.y);
+      pathCtx.stroke();
+
+      pathCtx.fillStyle = "#d1495b";
+      pathCtx.beginPath();
+      pathCtx.arc(pointCanvas.x, pointCanvas.y, 8, 0, Math.PI * 2);
+      pathCtx.fill();
+
+      pathCtx.fillStyle = "rgba(30,29,26,0.74)";
+      pathCtx.font = "14px Segoe UI";
+      pathCtx.fillText("(x(t), y(t))", pointCanvas.x + 12, pointCanvas.y - 12);
+      pathCtx.fillText("속도 벡터", velocityCanvas.x + 8, velocityCanvas.y + 4);
+    }
+
+    function drawSurface(t, data) {
+      const width = surfaceCanvas.width;
+      const height = surfaceCanvas.height;
+      surfaceCtx.clearRect(0, 0, width, height);
+
+      const gradient = surfaceCtx.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, "rgba(255,255,255,0.97)");
+      gradient.addColorStop(1, "rgba(237,243,247,0.94)");
+      surfaceCtx.fillStyle = gradient;
+      surfaceCtx.fillRect(0, 0, width, height);
+
+      const gridSize = 16;
+      for (let iy = 0; iy <= gridSize; iy += 1) {
+        surfaceCtx.beginPath();
+        for (let ix = 0; ix <= gridSize; ix += 1) {
+          const x = lerp(data.minX, data.maxX, ix / gridSize);
+          const y = lerp(data.minY, data.maxY, iy / gridSize);
+          const z = currentSurface.f(x, y);
+          const p = project3D(x, y, z, data, width, height);
+          if (ix === 0) {
+            surfaceCtx.moveTo(p.x, p.y);
+          } else {
+            surfaceCtx.lineTo(p.x, p.y);
+          }
+        }
+        surfaceCtx.strokeStyle = "rgba(44,125,160,0.26)";
+        surfaceCtx.lineWidth = 1;
+        surfaceCtx.stroke();
+      }
+
+      for (let ix = 0; ix <= gridSize; ix += 1) {
+        surfaceCtx.beginPath();
+        for (let iy = 0; iy <= gridSize; iy += 1) {
+          const x = lerp(data.minX, data.maxX, ix / gridSize);
+          const y = lerp(data.minY, data.maxY, iy / gridSize);
+          const z = currentSurface.f(x, y);
+          const p = project3D(x, y, z, data, width, height);
+          if (iy === 0) {
+            surfaceCtx.moveTo(p.x, p.y);
+          } else {
+            surfaceCtx.lineTo(p.x, p.y);
+          }
+        }
+        surfaceCtx.strokeStyle = "rgba(209,73,91,0.22)";
+        surfaceCtx.lineWidth = 1;
+        surfaceCtx.stroke();
+      }
+
+      surfaceCtx.strokeStyle = "rgba(30,29,26,0.34)";
+      surfaceCtx.lineWidth = 3;
+      surfaceCtx.beginPath();
+      data.pts.forEach((p, idx) => {
+        const canvasPoint = project3D(p.x, p.y, p.z, data, width, height);
+        if (idx === 0) {
+          surfaceCtx.moveTo(canvasPoint.x, canvasPoint.y);
+        } else {
+          surfaceCtx.lineTo(canvasPoint.x, canvasPoint.y);
+        }
+      });
+      surfaceCtx.stroke();
+
+      const x = currentPath.x(t);
+      const y = currentPath.y(t);
+      const z = currentSurface.f(x, y);
+      const projected = project3D(x, y, z, data, width, height);
+      const floor = project3D(x, y, data.minZ, data, width, height);
+
+      surfaceCtx.strokeStyle = "rgba(122,158,70,0.7)";
+      surfaceCtx.lineWidth = 2;
+      surfaceCtx.setLineDash([6, 6]);
+      surfaceCtx.beginPath();
+      surfaceCtx.moveTo(projected.x, projected.y);
+      surfaceCtx.lineTo(floor.x, floor.y);
+      surfaceCtx.stroke();
+      surfaceCtx.setLineDash([]);
+
+      surfaceCtx.fillStyle = "#7a9e46";
+      surfaceCtx.beginPath();
+      surfaceCtx.arc(projected.x, projected.y, 8, 0, Math.PI * 2);
+      surfaceCtx.fill();
+
+      surfaceCtx.fillStyle = "rgba(30,29,26,0.74)";
+      surfaceCtx.font = "14px Segoe UI";
+      surfaceCtx.fillText("(x(t), y(t), z(t))", projected.x + 10, projected.y - 12);
+    }
+
+    function updateBars(contribX, contribY, total) {
+      const maxAbs = Math.max(Math.abs(contribX), Math.abs(contribY), Math.abs(total), 1e-6);
+      [
+        [barX, contribX, "#d1495b"],
+        [barY, contribY, "#2c7da0"],
+        [barTotal, total, "#7a9e46"]
+      ].forEach(([el, value, color]) => {
+        const widthPercent = Math.min(Math.abs(value) / maxAbs, 1) * 50;
+        el.style.width = `${widthPercent}%`;
+        el.style.left = value >= 0 ? "50%" : `${50 - widthPercent}%`;
+        el.style.background = color;
+      });
+    }
+
+    function renderStats(values) {
+      const entries = [
+        ["x(t)", values.x],
+        ["y(t)", values.y],
+        ["∂z/∂x", values.fx],
+        ["∂z/∂y", values.fy],
+        ["dx/dt", values.dx],
+        ["dy/dt", values.dy],
+        ["z(t)", values.z]
+      ];
+
+      stats.innerHTML = entries.map(([label, value]) => `
+        <div class="stat-card">
+          <div class="stat-label">${label}</div>
+          <div class="stat-value">${format(value)}</div>
+        </div>
+      `).join("");
+    }
+
+    function updateReadout() {
+      const t = Number(tSlider.value);
+      tValue.textContent = format(t);
+
+      const x = currentPath.x(t);
+      const y = currentPath.y(t);
+      const z = currentSurface.f(x, y);
+      const fx = currentSurface.fx(x, y);
+      const fy = currentSurface.fy(x, y);
+      const dx = currentPath.dx(t);
+      const dy = currentPath.dy(t);
+      const contribX = fx * dx;
+      const contribY = fy * dy;
+      const total = contribX + contribY;
+      const data = computeBounds(currentSurface, currentPath);
+
+      mappingEquation.innerHTML = `${currentSurface.fLabel}<br>${currentPath.mapLabel}`;
+      chainRuleEquation.innerHTML =
+        `dz/dt = (<span style="color: var(--accent-a)">∂z/∂x · dx/dt</span>) + ` +
+        `(<span style="color: var(--accent-b)">∂z/∂y · dy/dt</span>)<br>` +
+        `<strong>${format(total)}</strong> = ${format(fx)}·${format(dx)} + ${format(fy)}·${format(dy)}`;
+
+      barLabelX.textContent = `x 경로 기여: (∂z/∂x)(dx/dt) = ${format(contribX)}`;
+      barLabelY.textContent = `y 경로 기여: (∂z/∂y)(dy/dt) = ${format(contribY)}`;
+      barLabelTotal.textContent = `합: dz/dt = ${format(total)}`;
+
+      renderStats({ x, y, z, fx, fy, dx, dy });
+      updateBars(contribX, contribY, total);
+      insightBox.textContent = `${currentSurface.insight} ${currentPath.insight}`;
+      drawPath(t, data);
+      drawSurface(t, data);
+    }
+
+    function syncControls(resetT = false) {
+      tSlider.min = currentPath.tMin;
+      tSlider.max = currentPath.tMax;
+      if (resetT) {
+        tSlider.value = ((currentPath.tMin + currentPath.tMax) / 2).toFixed(2);
+      } else {
+        const clamped = Math.min(Math.max(Number(tSlider.value), currentPath.tMin), currentPath.tMax);
+        tSlider.value = clamped.toFixed(2);
+      }
+      updateReadout();
+    }
+
+    function animate(timestamp) {
+      if (playToggle.value !== "play") {
+        animationFrame = null;
+        return;
+      }
+      if (!lastTimestamp) {
+        lastTimestamp = timestamp;
+      }
+      const elapsed = timestamp - lastTimestamp;
+      lastTimestamp = timestamp;
+      const speed = (Number(tSlider.max) - Number(tSlider.min)) / 5000;
+      let next = Number(tSlider.value) + elapsed * speed;
+      if (next > Number(tSlider.max)) {
+        next = Number(tSlider.min);
+      }
+      tSlider.value = next.toFixed(2);
+      updateReadout();
+      animationFrame = requestAnimationFrame(animate);
+    }
+
+    surfaces.forEach((surface, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = surface.name;
+      surfaceSelect.appendChild(option);
+    });
+
+    paths.forEach((path, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = path.name;
+      pathSelect.appendChild(option);
+    });
+
+    surfaceSelect.addEventListener("change", (event) => {
+      currentSurface = surfaces[Number(event.target.value)];
+      syncControls(false);
+    });
+
+    pathSelect.addEventListener("change", (event) => {
+      currentPath = paths[Number(event.target.value)];
+      syncControls(true);
+    });
+
+    tSlider.addEventListener("input", updateReadout);
+
+    playToggle.addEventListener("change", () => {
+      if (playToggle.value === "play" && !animationFrame) {
+        lastTimestamp = 0;
+        animationFrame = requestAnimationFrame(animate);
+      }
+    });
+
+    surfaceSelect.value = "0";
+    pathSelect.value = "0";
+    syncControls(true);
+  </script>
+</body>
+</html>
